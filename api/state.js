@@ -1,7 +1,7 @@
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
-const STATE_KEY = 'shift_roulette_dacamp_v3';
+const STATE_KEY = 'shift_roulette_dacamp_v4';
 
 const DEFAULT_DATA = {
   maxParticipants: 10,
@@ -16,6 +16,10 @@ const DEFAULT_DATA = {
 };
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
   let state = await redis.get(STATE_KEY);
   if (!state) {
     state = DEFAULT_DATA;
