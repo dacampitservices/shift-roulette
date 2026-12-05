@@ -142,6 +142,12 @@ export default function App() {
   };
 
   const handleAdminAction = async (action, targetEmployee = null) => {
+    if (action === 'RESET') {
+      if (!confirm('Are you sure you want to clear ALL spins and reset the board to 0/10?')) {
+        return;
+      }
+    }
+
     const payload = { pin, action };
     if (action === 'UPDATE_CONFIG') {
       payload.accounts = editAccounts;
@@ -163,7 +169,7 @@ export default function App() {
 
     const updated = await res.json();
 
-    if (action === 'RESET' || action === 'UPDATE_CONFIG') {
+    if (action === 'RESET') {
       localStorage.removeItem(LOCAL_LOCK_KEY);
       setLockedDeviceName('');
       setTypedName('');
@@ -178,7 +184,10 @@ export default function App() {
     }
 
     setData(updated);
-    if (action === 'UPDATE_CONFIG') setShowAdmin(false);
+    if (action === 'UPDATE_CONFIG') {
+      setPin('');
+      setShowAdmin(false);
+    }
   };
 
   const exportCSV = () => {
@@ -496,7 +505,6 @@ export default function App() {
               />
             </div>
 
-            {/* Individual Submission Removal */}
             <div className="mb-6">
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B5736] mb-2">
                 Current Submissions ({totalAssigned}/10) — Delete Individual Entry
@@ -592,7 +600,7 @@ export default function App() {
                   onClick={() => handleAdminAction('UPDATE_CONFIG')}
                   className="px-4 py-2.5 bg-[#2C3E24] hover:bg-[#1F2D19] text-[#FBF9F4] text-xs font-semibold uppercase tracking-wider cursor-pointer"
                 >
-                  Save & Reset Board
+                  Save Changes
                 </button>
               </div>
             </div>
