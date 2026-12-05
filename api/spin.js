@@ -1,9 +1,15 @@
 import { Redis } from '@upstash/redis';
 
-const redis = Redis.fromEnv();
-const STATE_KEY = 'shift_roulette_dacamp_v2';
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
+});
+
+const STATE_KEY = 'shift_roulette_dacamp_v5';
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -18,7 +24,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Board not initialized yet.' });
   }
 
-  // Case-insensitive check so the same name cannot spin twice
   const existingKey = Object.keys(state.assignments).find(
     (name) => name.toLowerCase() === rawName.toLowerCase()
   );
@@ -32,7 +37,6 @@ export default async function handler(req, res) {
     });
   }
 
-  // Cap total overall spins at 10
   if (Object.keys(state.assignments).length >= 10) {
     return res.status(400).json({ error: 'All 10 shift slots have already been claimed!' });
   }
