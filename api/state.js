@@ -1,13 +1,10 @@
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
-const STATE_KEY = 'shift_roulette_dacamp_v1';
+const STATE_KEY = 'shift_roulette_dacamp_v2';
 
 const DEFAULT_DATA = {
-  employees: [
-    'Employee 1', 'Employee 2', 'Employee 3', 'Employee 4', 'Employee 5',
-    'Employee 6', 'Employee 7', 'Employee 8', 'Employee 9', 'Employee 10'
-  ],
+  maxParticipants: 10,
   accounts: [
     { id: 'acc-1', name: 'Pod Alpha', shift: '08:00 AM - 04:00 PM', color: '#2C3E24' },
     { id: 'acc-2', name: 'Pod Bravo', shift: '09:00 AM - 05:00 PM', color: '#6B5736' },
@@ -30,7 +27,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { pin, action, employees, accounts } = req.body;
+    const { pin, action, accounts } = req.body;
     if (pin !== (process.env.EMPLOYER_PIN || '1234')) {
       return res.status(401).json({ error: 'Invalid Employer PIN' });
     }
@@ -38,7 +35,6 @@ export default async function handler(req, res) {
     if (action === 'RESET') {
       state.assignments = {};
     } else if (action === 'UPDATE_CONFIG') {
-      state.employees = employees;
       state.accounts = accounts;
       state.assignments = {};
     }
