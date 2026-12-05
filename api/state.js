@@ -44,7 +44,6 @@ export default async function handler(req, res) {
       state.assignments = {};
     } else if (action === 'UPDATE_CONFIG') {
       state.accounts = accounts;
-      state.assignments = {};
     } else if (action === 'REMOVE_EMPLOYEE' && employeeName) {
       delete state.assignments[employeeName];
     }
