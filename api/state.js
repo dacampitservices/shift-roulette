@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { pin, action, accounts } = req.body;
+    const { pin, action, accounts, employeeName } = req.body;
     if (pin !== (process.env.EMPLOYER_PIN || '1234')) {
       return res.status(401).json({ error: 'Invalid Employer PIN' });
     }
@@ -45,6 +45,8 @@ export default async function handler(req, res) {
     } else if (action === 'UPDATE_CONFIG') {
       state.accounts = accounts;
       state.assignments = {};
+    } else if (action === 'REMOVE_EMPLOYEE' && employeeName) {
+      delete state.assignments[employeeName];
     }
 
     await redis.set(STATE_KEY, state);
