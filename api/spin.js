@@ -1,29 +1,40 @@
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
-const STATE_KEY = 'shift_roulette_dacamp_v1';
+const STATE_KEY = 'shift_roulette_dacamp_v2';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { employeeName } = req.body;
-  if (!employeeName) {
-    return res.status(400).json({ error: 'Employee name is required' });
+  const rawName = (req.body?.employeeName || '').trim();
+  if (rawName.length < 2) {
+    return res.status(400).json({ error: 'Please enter your full name.' });
   }
 
   const state = await redis.get(STATE_KEY);
-  if (!state || !state.employees.includes(employeeName)) {
-    return res.status(400).json({ error: 'Employee not found on roster' });
+  if (!state) {
+    return res.status(500).json({ error: 'Board not initialized yet.' });
   }
 
-  if (state.assignments[employeeName]) {
+  // Case-insensitive check so the same name cannot spin twice
+  const existingKey = Object.keys(state.assignments).find(
+    (name) => name.toLowerCase() === rawName.toLowerCase()
+  );
+
+  if (existingKey) {
     return res.status(409).json({
-      error: 'You have already spun!',
-      assignment: state.assignments[employeeName],
+      error: `${existingKey} has already spun!`,
+      assignment: state.assignments[existingKey],
+      matchedName: existingKey,
       state
     });
+  }
+
+  // Cap total overall spins at 10
+  if (Object.keys(state.assignments).length >= 10) {
+    return res.status(400).json({ error: 'All 10 shift slots have already been claimed!' });
   }
 
   const takenSlots = new Set(
@@ -45,7 +56,7 @@ export default async function handler(req, res) {
 
   const chosen = availableSlots[Math.floor(Math.random() * availableSlots.length)];
 
-  state.assignments[employeeName] = {
+  state.assignments[rawName] = {
     accountId: chosen.accountId,
     slot: chosen.slot,
     spunAt: new Date().toISOString()
@@ -54,7 +65,8 @@ export default async function handler(req, res) {
   await redis.set(STATE_KEY, state);
 
   return res.status(200).json({
-    assignment: state.assignments[employeeName],
+    assignment: state.assignments[rawName],
+    matchedName: rawName,
     state
   });
 }
