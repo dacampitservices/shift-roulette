@@ -1,16 +1,16 @@
 import { Redis } from '@upstash/redis';
 
 const redis = Redis.fromEnv();
-const STATE_KEY = 'shift_roulette_dacamp_v2';
+const STATE_KEY = 'shift_roulette_dacamp_v3';
 
 const DEFAULT_DATA = {
   maxParticipants: 10,
   accounts: [
-    { id: 'acc-1', name: 'Pod Alpha', shift: '08:00 AM - 04:00 PM', color: '#2C3E24' },
-    { id: 'acc-2', name: 'Pod Bravo', shift: '09:00 AM - 05:00 PM', color: '#6B5736' },
-    { id: 'acc-3', name: 'Pod Charlie', shift: '10:00 AM - 06:00 PM', color: '#4B5E3A' },
-    { id: 'acc-4', name: 'Pod Delta', shift: '02:00 PM - 10:00 PM', color: '#8C6D46' },
-    { id: 'acc-5', name: 'Pod Echo', shift: '10:00 PM - 06:00 AM', color: '#3B4832' },
+    { id: 'acc-1', name: 'Acc 1', shift1: '12:00 PM - 04:00 PM', shift2: '04:00 PM - 08:00 PM', color: '#2C3E24' },
+    { id: 'acc-2', name: 'Acc 2', shift1: '12:00 PM - 04:00 PM', shift2: '04:00 PM - 08:00 PM', color: '#6B5736' },
+    { id: 'acc-3', name: 'Acc 3', shift1: '12:00 PM - 04:00 PM', shift2: '04:00 PM - 08:00 PM', color: '#4B5E3A' },
+    { id: 'acc-4', name: 'Acc 4', shift1: '12:00 PM - 04:00 PM', shift2: '04:00 PM - 08:00 PM', color: '#8C6D46' },
+    { id: 'acc-5', name: 'Acc 5', shift1: '12:00 PM - 04:00 PM', shift2: '04:00 PM - 08:00 PM', color: '#3B4832' },
   ],
   assignments: {}
 };
