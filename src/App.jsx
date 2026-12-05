@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Briefcase, Lock, RefreshCw, Download, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 
+const LOCAL_LOCK_KEY = 'dacamp_shift_roulette_spun_name';
+
 export default function App() {
   const [data, setData] = useState(null);
-  const [selectedName, setSelectedName] = useState('');
+  const [typedName, setTypedName] = useState('');
+  const [lockedDeviceName, setLockedDeviceName] = useState('');
   const [isSpinning, setIsSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
 
   const [showAdmin, setShowAdmin] = useState(false);
   const [pin, setPin] = useState('');
-  const [editEmployees, setEditEmployees] = useState('');
   const [editAccounts, setEditAccounts] = useState([]);
 
   const fetchState = async () => {
@@ -19,6 +21,21 @@ export default function App() {
       if (res.ok) {
         const json = await res.json();
         setData(json);
+
+        // Sync device lock with server (clears lock automatically if employer resets board)
+        const saved = localStorage.getItem(LOCAL_LOCK_KEY);
+        if (saved) {
+          const stillExists = Object.keys(json.assignments).find(
+            (n) => n.toLowerCase() === saved.toLowerCase()
+          );
+          if (stillExists) {
+            setLockedDeviceName(stillExists);
+            setTypedName(stillExists);
+          } else {
+            localStorage.removeItem(LOCAL_LOCK_KEY);
+            setLockedDeviceName('');
+          }
+        }
       }
     } catch (err) {
       console.error('Sync error:', err);
@@ -47,10 +64,27 @@ export default function App() {
     { ...acc, slot: 2, key: `${acc.id}:2` },
   ]);
 
-  const alreadySpunAssignment = selectedName ? data.assignments[selectedName] : null;
+  const totalAssigned = Object.keys(data.assignments).length;
+  const isBoardFull = totalAssigned >= 10;
+
+  // Check if either this device already spun OR the typed name already exists on server
+  const activeLockedName =
+    lockedDeviceName ||
+    Object.keys(data.assignments).find(
+      (n) => n.toLowerCase() === typedName.trim().toLowerCase()
+    ) ||
+    '';
+
+  const alreadySpunAssignment = activeLockedName ? data.assignments[activeLockedName] : null;
 
   const handleSpin = async () => {
-    if (!selectedName || isSpinning || alreadySpunAssignment) return;
+    const cleanName = typedName.trim();
+    if (cleanName.length < 2) {
+      setErrorMsg('Please type your full name first.');
+      return;
+    }
+    if (isSpinning || alreadySpunAssignment || isBoardFull) return;
+
     setErrorMsg('');
     setIsSpinning(true);
 
@@ -58,7 +92,7 @@ export default function App() {
       const res = await fetch('/api/spin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeName: selectedName }),
+        body: JSON.stringify({ employeeName: cleanName }),
       });
       const result = await res.json();
 
@@ -66,6 +100,10 @@ export default function App() {
         setErrorMsg(result.error || 'Could not complete spin.');
         setIsSpinning(false);
         if (result.state) setData(result.state);
+        if (result.matchedName) {
+          setLockedDeviceName(result.matchedName);
+          localStorage.setItem(LOCAL_LOCK_KEY, result.matchedName);
+        }
         return;
       }
 
@@ -82,6 +120,9 @@ export default function App() {
       setTimeout(() => {
         setIsSpinning(false);
         setData(result.state);
+        const confirmedName = result.matchedName || cleanName;
+        setLockedDeviceName(confirmedName);
+        localStorage.setItem(LOCAL_LOCK_KEY, confirmedName);
       }, 4200);
     } catch (err) {
       setErrorMsg('Network error while spinning. Please try again.');
@@ -91,13 +132,13 @@ export default function App() {
 
   const getPartner = (employeeName, accountId) => {
     const entry = Object.entries(data.assignments).find(
-      ([name, assign]) => name !== employeeName && assign.accountId === accountId
+      ([name, assign]) =>
+        name.toLowerCase() !== employeeName.toLowerCase() && assign.accountId === accountId
     );
     return entry ? entry[0] : null;
   };
 
   const openAdmin = () => {
-    setEditEmployees(data.employees.join('\n'));
     setEditAccounts(JSON.parse(JSON.stringify(data.accounts)));
     setShowAdmin(true);
   };
@@ -105,15 +146,6 @@ export default function App() {
   const handleAdminAction = async (action) => {
     const payload = { pin, action };
     if (action === 'UPDATE_CONFIG') {
-      const parsedEmployees = editEmployees
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (parsedEmployees.length !== 10) {
-        alert('Please enter exactly 10 employee names (one per line).');
-        return;
-      }
-      payload.employees = parsedEmployees;
       payload.accounts = editAccounts;
     }
 
@@ -129,6 +161,9 @@ export default function App() {
     }
 
     const updated = await res.json();
+    localStorage.removeItem(LOCAL_LOCK_KEY);
+    setLockedDeviceName('');
+    setTypedName('');
     setData(updated);
     if (action === 'UPDATE_CONFIG') setShowAdmin(false);
   };
@@ -150,17 +185,14 @@ export default function App() {
     a.click();
   };
 
-  const totalAssigned = Object.keys(data.assignments).length;
-
   return (
     <div
       className="min-h-screen bg-[#FBF9F4] text-[#2C2A25]"
       style={{ fontFamily: "'Inter', sans-serif" }}
     >
-      {/* Top Navbar matching DACAMP IT Services */}
+      {/* Top Navbar */}
       <nav className="border-b border-[#E5DFD3] bg-[#FBF9F4]/95 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 md:px-8 h-20 flex items-center justify-between gap-4">
-          {/* DACAMP Boxed Logo */}
           <div className="flex items-center gap-4">
             <div className="bg-[#2C3E24] border-2 border-[#6B5736] px-3.5 py-1.5 shadow-sm">
               <span
@@ -175,7 +207,7 @@ export default function App() {
                 DACAMP IT SERVICES • BPO PODS
               </div>
               <div className="text-xs text-[#6E6A61]">
-                Live Shift Allocation ({totalAssigned}/10 Specialists Assigned)
+                Live Shift Allocation ({totalAssigned}/10 Slots Filled)
               </div>
             </div>
           </div>
@@ -197,11 +229,11 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Hero Header matching DACAMP style */}
-      <div className="max-w-6xl mx-auto px-4 md:px-8 pt-10 pb-6">
+      {/* Main Content */}
+      <div className="max-w-6xl mx-auto px-4 md:px-8 pt-10 pb-12">
         <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#6B5736] mb-3">
           <span className="w-8 h-[1px] bg-[#6B5736]" />
-          BPO POD SHIFT ROULETTE
+          BPO POD SHIFT ROULETTE • {totalAssigned}/10 CLAIMED
         </div>
         <h1
           className="text-4xl md:text-5xl text-[#6B5736] leading-tight font-normal"
@@ -210,41 +242,31 @@ export default function App() {
           Dedicated Philippine BPO Pods | 8-Hour Paired Shifts
         </h1>
         <p className="text-[#5A564E] text-sm md:text-base mt-3 max-w-2xl leading-relaxed">
-          Select your name below and spin once to lock in your assigned account pod, 8-hour shift window, and dedicated shift partner.
+          Enter your name below and spin once to claim one of the 10 available pod slots, your 8-hour shift schedule, and your dedicated shift partner.
         </p>
 
-        {/* Main Two-Column Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
-          {/* Left: Roulette Spinner Card */}
+          {/* Left: Roulette Spinner */}
           <div className="lg:col-span-6 bg-white border border-[#E5DFD3] p-6 md:p-8 shadow-sm flex flex-col items-center">
             <div className="w-full mb-6">
               <label className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6B5736] mb-2">
-                01. Select Specialist Name (1 Spin Allowed)
+                01. Enter Your Full Name (1 Spin Only • Max 10 People)
               </label>
-              <select
-                value={selectedName}
+              <input
+                type="text"
+                value={typedName}
                 onChange={(e) => {
-                  setSelectedName(e.target.value);
+                  setTypedName(e.target.value);
                   setErrorMsg('');
                 }}
-                disabled={isSpinning}
-                className="w-full bg-[#FBF9F4] border border-[#CFC7B8] px-4 py-3 text-[#2C2A25] text-sm font-medium focus:outline-none focus:border-[#2C3E24]"
-              >
-                <option value="">-- Choose your name from roster --</option>
-                {data.employees.map((emp) => {
-                  const done = Boolean(data.assignments[emp]);
-                  return (
-                    <option key={emp} value={emp}>
-                      {emp} {done ? '✓ (Assigned)' : ''}
-                    </option>
-                  );
-                })}
-              </select>
+                disabled={isSpinning || Boolean(lockedDeviceName) || isBoardFull}
+                placeholder={isBoardFull ? 'All 10 slots are full' : 'Type your name (e.g., Juan Dela Cruz)'}
+                className="w-full bg-[#FBF9F4] border border-[#CFC7B8] px-4 py-3 text-[#2C2A25] text-sm font-medium focus:outline-none focus:border-[#2C3E24] disabled:opacity-60"
+              />
             </div>
 
             {/* Wheel Graphic */}
             <div className="relative w-72 h-72 md:w-80 md:h-80 my-2 flex items-center justify-center">
-              {/* Top Pointer */}
               <div className="absolute -top-3 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-[#2C3E24] drop-shadow" />
 
               <svg
@@ -301,16 +323,16 @@ export default function App() {
               </p>
             )}
 
-            {/* Spin Button or Locked Notice */}
+            {/* Spin Button or Locked Status */}
             <div className="w-full mt-6">
               {alreadySpunAssignment ? (
                 <div className="bg-[#FBF9F4] border border-[#2C3E24]/30 p-5 text-center">
                   <div className="flex items-center justify-center gap-2 text-[#2C3E24] text-xs font-bold uppercase tracking-wider">
-                    <Lock className="w-4 h-4 text-[#6B5736]" /> Shift Locked for {selectedName}
+                    <Lock className="w-4 h-4 text-[#6B5736]" /> Shift Locked for {activeLockedName}
                   </div>
                   {(() => {
                     const acc = data.accounts.find((a) => a.id === alreadySpunAssignment.accountId);
-                    const partner = getPartner(selectedName, alreadySpunAssignment.accountId);
+                    const partner = getPartner(activeLockedName, alreadySpunAssignment.accountId);
                     return (
                       <div className="mt-3 text-sm text-[#4A463E] space-y-1.5">
                         <p>
@@ -329,10 +351,14 @@ export default function App() {
                     );
                   })()}
                 </div>
+              ) : isBoardFull ? (
+                <div className="bg-[#FBF9F4] border border-[#6B5736]/40 p-4 text-center text-xs font-semibold uppercase tracking-wider text-[#6B5736]">
+                  All 10 Shift Slots Have Been Assigned
+                </div>
               ) : (
                 <button
                   onClick={handleSpin}
-                  disabled={!selectedName || isSpinning || totalAssigned >= 10}
+                  disabled={!typedName.trim() || isSpinning || isBoardFull}
                   className="w-full py-4 bg-[#2C3E24] hover:bg-[#1F2D19] disabled:opacity-40 text-[#FBF9F4] text-xs font-semibold uppercase tracking-[0.2em] transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
@@ -348,7 +374,7 @@ export default function App() {
               <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#6B5736] flex items-center gap-2">
                 <Briefcase className="w-4 h-4" /> Live BPO Pod & Partner Roster
               </h2>
-              <span className="text-xs text-[#6E6A61]">Auto-syncs every 3s</span>
+              <span className="text-xs text-[#6E6A61]">{10 - totalAssigned} slots remaining</span>
             </div>
 
             {data.accounts.map((acc) => {
@@ -421,10 +447,10 @@ export default function App() {
               className="text-3xl text-[#2C3E24] font-normal mb-1"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              Pod Roster & Shift Setup
+              Pod & Shift Setup
             </h2>
             <p className="text-xs text-[#6E6A61] mb-5">
-              Default PIN is <code className="font-bold text-[#2C3E24]">1234</code>.
+              Default PIN is <code className="font-bold text-[#2C3E24]">1234</code>. Capped at 10 total spins.
             </p>
 
             <div className="mb-4">
@@ -437,18 +463,6 @@ export default function App() {
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="Enter PIN (1234)"
                 className="w-full bg-white border border-[#CFC7B8] px-3 py-2 text-[#2C2A25]"
-              />
-            </div>
-
-            <div className="mb-4">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B5736] mb-1">
-                10 Team Members (1 per line)
-              </label>
-              <textarea
-                rows={5}
-                value={editEmployees}
-                onChange={(e) => setEditEmployees(e.target.value)}
-                className="w-full bg-white border border-[#CFC7B8] p-3 text-sm text-[#2C2A25] font-mono"
               />
             </div>
 
