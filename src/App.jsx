@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Clock, Briefcase, Lock, RefreshCw, Download, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 
-const LOCAL_LOCK_KEY = 'dacamp_shift_roulette_spun_name_v4';
+const LOCAL_LOCK_KEY = 'dacamp_shift_roulette_spun_name_v5';
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -233,108 +233,4 @@ export default function App() {
               onClick={openAdmin}
               className="flex items-center gap-2 px-4 py-2.5 bg-[#2C3E24] hover:bg-[#1F2D19] text-[#FBF9F4] text-xs font-semibold uppercase tracking-wider transition cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5" /> Employer Setup
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 md:px-8 pt-10 pb-12">
-        <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.22em] text-[#6B5736] mb-3">
-          <span className="w-8 h-[1px] bg-[#6B5736]" />
-          BPO POD SHIFT ROULETTE • {totalAssigned}/10 CLAIMED
-        </div>
-        <h1
-          className="text-4xl md:text-5xl text-[#6B5736] leading-tight font-normal"
-          style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
-        >
-          Dedicated Philippine BPO Pods | Split Shift Roster
-        </h1>
-        <p className="text-[#5A564E] text-sm md:text-base mt-3 max-w-2xl leading-relaxed">
-          Enter your name below and spin once to claim your assigned account pod, your exact shift block, and your dedicated pod partner.
-        </p>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
-          {/* Left: Roulette Spinner */}
-          <div className="lg:col-span-6 bg-white border border-[#E5DFD3] p-6 md:p-8 shadow-sm flex flex-col items-center">
-            <div className="w-full mb-6">
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6B5736] mb-2">
-                01. Enter Your Full Name (1 Spin Only • Max 10 People)
-              </label>
-              <input
-                type="text"
-                value={typedName}
-                onChange={(e) => {
-                  setTypedName(e.target.value);
-                  setErrorMsg('');
-                }}
-                disabled={isSpinning || Boolean(lockedDeviceName) || isBoardFull}
-                placeholder={isBoardFull ? 'All 10 slots are full' : 'Type your name (e.g., Juan Dela Cruz)'}
-                className="w-full bg-[#FBF9F4] border border-[#CFC7B8] px-4 py-3 text-[#2C2A25] text-sm font-medium focus:outline-none focus:border-[#2C3E24] disabled:opacity-60"
-              />
-            </div>
-
-            {/* Wheel Graphic */}
-            <div className="relative w-72 h-72 md:w-80 md:h-80 my-2 flex items-center justify-center">
-              <div className="absolute -top-3 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[24px] border-t-[#2C3E24] drop-shadow" />
-
-              <svg
-                viewBox="0 0 200 200"
-                className="w-full h-full rounded-full shadow-lg border-4 border-[#2C3E24]"
-                style={{
-                  transform: `rotate(${rotation}deg)`,
-                  transition: isSpinning ? 'transform 4.2s cubic-bezier(0.15, 0.85, 0.15, 1)' : 'none',
-                }}
-              >
-                {slices.map((slice, idx) => {
-                  const angle = 360 / slices.length;
-                  const startAngle = idx * angle - 90;
-                  const endAngle = startAngle + angle;
-                  const x1 = 100 + 100 * Math.cos((Math.PI * startAngle) / 180);
-                  const y1 = 100 + 100 * Math.sin((Math.PI * startAngle) / 180);
-                  const x2 = 100 + 100 * Math.cos((Math.PI * endAngle) / 180);
-                  const y2 = 100 + 100 * Math.sin((Math.PI * endAngle) / 180);
-                  const textAngle = startAngle + angle / 2;
-
-                  const isTaken = Object.values(data.assignments).some(
-                    (a) => a.accountId === slice.id && a.slot === slice.slot
-                  );
-
-                  return (
-                    <g key={slice.key}>
-                      <path
-                        d={`M100,100 L${x1},${y1} A100,100 0 0,1 ${x2},${y2} Z`}
-                        fill={isTaken ? '#E8E3D8' : slice.color}
-                        stroke="#FBF9F4"
-                        strokeWidth="1.5"
-                      />
-                      <text
-                        x="100"
-                        y="100"
-                        fill={isTaken ? '#9A9386' : '#FBF9F4'}
-                        fontSize="6.5"
-                        fontWeight="600"
-                        textAnchor="end"
-                        transform={`rotate(${textAngle}, 100, 100) translate(88, 2)`}
-                      >
-                        {slice.name} #{slice.slot}
-                      </text>
-                    </g>
-                  );
-                })}
-                <circle cx="100" cy="100" r="19" fill="#FBF9F4" stroke="#6B5736" strokeWidth="3" />
-              </svg>
-            </div>
-
-            {errorMsg && (
-              <p className="mt-4 text-xs text-red-800 bg-red-50 border border-red-200 px-4 py-2.5 w-full text-center">
-                {errorMsg}
-              </p>
-            )}
-
-            {/* Spin Button or Locked Status */}
-            <div className="w-full mt-6">
-              {alreadySpunAssignment ? (
-                <div className="bg-[#FBF9F4] border border-[#2C3E24]/30 p-5 text-center">
-                  <div className="flex items-center justify-center gap-2
+              <ShieldCheck className="w-3.5 h-
