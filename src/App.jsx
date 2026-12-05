@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Briefcase, Lock, RefreshCw, Download, ShieldCheck, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Clock, Briefcase, Lock, RefreshCw, Download, ShieldCheck, Sparkles, CheckCircle2, Trash2 } from 'lucide-react';
 
 const LOCAL_LOCK_KEY = 'dacamp_shift_roulette_spun_name_v5';
 
@@ -141,10 +141,13 @@ export default function App() {
     setShowAdmin(true);
   };
 
-  const handleAdminAction = async (action) => {
+  const handleAdminAction = async (action, targetEmployee = null) => {
     const payload = { pin, action };
     if (action === 'UPDATE_CONFIG') {
       payload.accounts = editAccounts;
+    }
+    if (action === 'REMOVE_EMPLOYEE') {
+      payload.employeeName = targetEmployee;
     }
 
     const res = await fetch('/api/state', {
@@ -159,10 +162,21 @@ export default function App() {
     }
 
     const updated = await res.json();
-    localStorage.removeItem(LOCAL_LOCK_KEY);
-    setLockedDeviceName('');
-    setTypedName('');
-    setPin('');
+
+    if (action === 'RESET' || action === 'UPDATE_CONFIG') {
+      localStorage.removeItem(LOCAL_LOCK_KEY);
+      setLockedDeviceName('');
+      setTypedName('');
+      setPin('');
+    } else if (action === 'REMOVE_EMPLOYEE') {
+      const saved = localStorage.getItem(LOCAL_LOCK_KEY);
+      if (saved && saved.toLowerCase() === targetEmployee.toLowerCase()) {
+        localStorage.removeItem(LOCAL_LOCK_KEY);
+        setLockedDeviceName('');
+        setTypedName('');
+      }
+    }
+
     setData(updated);
     if (action === 'UPDATE_CONFIG') setShowAdmin(false);
   };
@@ -480,6 +494,43 @@ export default function App() {
                 placeholder="Enter Employer PIN"
                 className="w-full bg-white border border-[#CFC7B8] px-3 py-2 text-[#2C2A25]"
               />
+            </div>
+
+            {/* Individual Submission Removal */}
+            <div className="mb-6">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B5736] mb-2">
+                Current Submissions ({totalAssigned}/10) — Delete Individual Entry
+              </label>
+              {totalAssigned === 0 ? (
+                <div className="text-xs italic text-[#6E6A61] bg-white border border-[#E5DFD3] px-3 py-2.5">
+                  No submissions recorded yet.
+                </div>
+              ) : (
+                <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  {Object.entries(data.assignments).map(([empName, assign]) => {
+                    const acc = data.accounts.find((a) => a.id === assign.accountId);
+                    return (
+                      <div
+                        key={empName}
+                        className="flex items-center justify-between gap-2 bg-white border border-[#E5DFD3] px-3 py-2 text-xs"
+                      >
+                        <div>
+                          <strong className="text-[#2C2A25]">{empName}</strong>{' '}
+                          <span className="text-[#6E6A61]">
+                            • {acc?.name || assign.accountId} (Partner 0{assign.slot})
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleAdminAction('REMOVE_EMPLOYEE', empName)}
+                          className="flex items-center gap-1 px-2.5 py-1 bg-red-50 hover:bg-red-100 border border-red-200 text-red-800 font-semibold uppercase tracking-wider cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" /> Remove
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="space-y-3 mb-6">
